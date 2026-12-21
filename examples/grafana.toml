@@ -1,0 +1,16 @@
+# Plug into the Prometheus data source behind a Grafana dashboard.
+# Grafana proxies PromQL at /api/datasources/proxy/uid/<datasource-uid>/api/v1/query,
+# so the orchestra hears exactly what your dashboard shows.
+#   export GRAFANA_TOKEN=glsa_...   (a service account token with Viewer role)
+
+[source]
+type = "prometheus"
+url = "https://grafana.example.com/api/datasources/proxy/uid/YOUR_DATASOURCE_UID"
+headers = { Authorization = "Bearer ${GRAFANA_TOKEN}" }
+
+[[voice]]
+name = "api"
+instrument = "drums"
+rps = 'sum(rate(http_requests_total{job="api"}[1m]))'
+errors = 'sum(rate(http_requests_total{job="api",code=~"5.."}[1m])) / sum(rate(http_requests_total{job="api"}[1m]))'
+latency_ms = '1000 * histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="api"}[1m])))'

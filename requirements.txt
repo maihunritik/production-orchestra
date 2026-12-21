@@ -1,0 +1,6 @@
+numpy>=1.26
+pillow>=10
+prometheus-client>=0.20
+psycopg[binary]>=3.1
+# optional, for hearing it live through your speakers:
+# sounddevice>=0.4

@@ -1,0 +1,30 @@
+# The demo shop, read straight from each service's /metrics page.
+# No Prometheus server needed.
+
+[source]
+type = "scrape"
+window_s = 2.0
+
+[[voice]]
+name = "gateway"
+instrument = "drums"
+url = "http://127.0.0.1:8080/metrics"
+
+[[voice]]
+name = "orders"
+instrument = "pluck"
+url = "http://127.0.0.1:8081/metrics"
+
+[[voice]]
+name = "payments"
+instrument = "bass"
+url = "http://127.0.0.1:8082/metrics"
+
+[[voice]]
+name = "postgres"
+instrument = "pad"
+url = "http://127.0.0.1:9187/metrics"
+requests = ""
+duration = ""
+up_gauge = "pg_up"
+latency_gauge = "pg_probe_latency_seconds"

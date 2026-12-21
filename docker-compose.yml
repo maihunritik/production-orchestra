@@ -1,0 +1,65 @@
+# The demo shop plus Prometheus. Production Orchestra itself runs on your
+# machine (so it can use your speakers):
+#
+#   docker compose up -d
+#   orchestra listen --config examples/demo.toml        # straight from /metrics
+#   orchestra listen --prometheus http://localhost:9090  # or plug into Prometheus
+#
+# Break it:   python -m demo.chaos slow | kill | start   (with PO_DB_CONTAINER=po-postgres)
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: po-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shop
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./demo/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    ports: ["5433:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 20
+
+  gateway:
+    build: .
+    command: ["python", "-m", "demo.service", "gateway", "--port", "8080"]
+    environment:
+      PO_ORDERS_URL: http://orders:8081
+      PO_PAYMENTS_URL: http://payments:8082
+    ports: ["8080:8080"]
+
+  orders:
+    build: .
+    command: ["python", "-m", "demo.service", "orders", "--port", "8081"]
+    environment: &db
+      PO_DSN: host=postgres port=5432 dbname=shop user=postgres connect_timeout=1
+    ports: ["8081:8081"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  payments:
+    build: .
+    command: ["python", "-m", "demo.service", "payments", "--port", "8082"]
+    environment: *db
+    ports: ["8082:8082"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  dbprobe:
+    build: .
+    command: ["python", "-m", "demo.dbprobe", "--port", "9187"]
+    environment: *db
+    ports: ["9187:9187"]
+
+  loadgen:
+    build: .
+    command: ["python", "-m", "demo.loadgen", "--url", "http://gateway:8080/checkout", "--rps", "40"]
+    depends_on: [gateway]
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    volumes:
+      - ./examples/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    ports: ["9090:9090"]

@@ -1,0 +1,29 @@
+# A Spring Boot service (Micrometer + Actuator) and its Postgres, through Prometheus.
+# Tip: `orchestra discover --prometheus http://localhost:9090` writes most of this for you.
+
+[source]
+type = "prometheus"
+url = "http://localhost:9090"
+
+[music]
+tempo = 96
+
+[[voice]]
+name = "checkout-api"
+instrument = "drums"
+rps = 'sum(rate(http_server_requests_seconds_count{application="checkout"}[30s]))'
+latency_ms = '1000 * histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application="checkout"}[30s])))'
+errors = 'sum(rate(http_server_requests_seconds_count{application="checkout",status=~"5.."}[30s])) / sum(rate(http_server_requests_seconds_count{application="checkout"}[30s]))'
+up = 'min(up{application="checkout"})'
+
+[[voice]]
+name = "kafka-consumer"
+instrument = "bass"
+# consumer lag as "latency": the further behind, the flatter it plays
+latency_ms = 'sum(kafka_consumergroup_lag{consumergroup="orders"})'
+rps = 'sum(rate(kafka_consumergroup_current_offset{consumergroup="orders"}[30s]))'
+
+[[voice]]
+name = "postgres"
+instrument = "pad"
+up = 'min(pg_up)'
